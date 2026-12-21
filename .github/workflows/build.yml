@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Android SDK paketleri
+        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Bagimliliklari kur
+        run: npm install --no-audit --no-fund
+
+      - name: PeerJS indir
+        run: |
+          mkdir -p www/js
+          curl -fsSL https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js -o www/js/peerjs.min.js || curl -fsSL https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js -o www/js/peerjs.min.js
+          test -s www/js/peerjs.min.js
+          echo "PeerJS hazir"
+
+      - name: Android projesini olustur
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: APK derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: tank-arena-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
