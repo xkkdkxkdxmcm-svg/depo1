@@ -56,16 +56,39 @@ jobs:
             echo "capacitor.config.json mevcut"
           fi
 
-          MISSING=""
-          for f in www/index.html www/css/style.css www/js/game.js www/js/net.js www/js/ui.js; do
-            if [ ! -f "$f" ]; then MISSING="$MISSING $f"; fi
-          done
-          if [ -n "$MISSING" ]; then
+          mkdir -p www
+          if [ ! -f www/index.html ] && [ -f index.html ]; then
+            cp index.html www/index.html
+            echo "index.html kokten www/ icine kopyalandi"
+          fi
+
+          if [ ! -f www/index.html ]; then
             echo "================================================"
-            echo "HATA: Oyun dosyalari eksik:$MISSING"
-            echo "Bu dosyalari depoya eklemen gerekiyor."
+            echo "HATA: www/index.html bulunamadi."
+            echo "Depoya index.html dosyasini ekle (tek dosya surumu)."
             echo "================================================"
             exit 1
+          fi
+
+          IDXSIZE=$(wc -c < www/index.html | tr -d ' ')
+          echo "www/index.html boyutu: $IDXSIZE bayt"
+
+          if [ "$IDXSIZE" -gt 20000 ]; then
+            echo "Tek dosya modu: tum oyun kodu index.html icinde"
+          else
+            MISSING=""
+            for f in www/css/style.css www/js/game.js www/js/net.js www/js/ui.js; do
+              if [ ! -f "$f" ]; then MISSING="$MISSING $f"; fi
+            done
+            if [ -n "$MISSING" ]; then
+              echo "================================================"
+              echo "HATA: Oyun dosyalari eksik:$MISSING"
+              echo "Ya bu dosyalari ekle, ya da tek dosya surumundeki"
+              echo "buyuk index.html dosyasini kullan."
+              echo "================================================"
+              exit 1
+            fi
+            echo "Coklu dosya modu: css ve js dosyalari tamam"
           fi
           echo "Tum proje dosyalari hazir"
 
