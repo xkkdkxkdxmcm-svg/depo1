@@ -11,11 +11,60 @@ jobs:
       - name: Depoyu al
         uses: actions/checkout@v4
 
-      - name: Proje dosyalarini hazirla
+      - name: Depoyu listele
+        run: |
+          echo "=== DEPODAKI DOSYALAR ==="
+          find . -not -path './.git/*' -not -name '.git' -not -path './node_modules/*' | sort | head -n 300
+          echo "=== LISTE SONU ==="
+
+      - name: Proje dosyalarini bul ve yerlestir
         run: |
           set -e
 
-          if [ ! -f package.json ]; then
+          find_one() {
+            python3 - "$1" <<'PY'
+          import os, sys
+          name = sys.argv[1].lower()
+          skip = {'.git', 'node_modules', 'android'}
+          exact, fuzzy = [], []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in skip]
+              for f in files:
+                  low = f.lower()
+                  p = os.path.join(root, f)
+                  if low == name:
+                      exact.append(p)
+                  elif name in low:
+                      fuzzy.append(p)
+          def best(lst):
+              lst = [x for x in lst if os.path.isfile(x)]
+              if not lst:
+                  return ''
+              lst.sort(key=lambda p: (-os.path.getsize(p), p.count('/'), p))
+              return lst[0]
+          print(best(exact) or best(fuzzy))
+          PY
+          }
+
+          safe_cp() {
+            SRC="$1"
+            DST="$2"
+            if [ -e "$DST" ] && [ "$(realpath "$SRC")" = "$(realpath "$DST")" ]; then
+              return 0
+            fi
+            cp "$SRC" "$DST"
+          }
+
+          echo "--- package.json ---"
+          PKG="$(find_one package.json)"
+          if [ -n "$PKG" ]; then
+            if [ "$PKG" != "./package.json" ]; then
+              safe_cp "$PKG" ./package.json
+              echo "package.json bulundu: $PKG -> ./package.json"
+            else
+              echo "package.json yerinde"
+            fi
+          else
             cat > package.json <<'JSON'
           {
             "name": "tank-arena",
@@ -31,12 +80,19 @@ jobs:
             }
           }
           JSON
-            echo "package.json olusturuldu"
-          else
-            echo "package.json mevcut"
+            echo "package.json bulunamadi, olusturuldu"
           fi
 
-          if [ ! -f capacitor.config.json ]; then
+          echo "--- capacitor.config.json ---"
+          CAP="$(find_one capacitor.config.json)"
+          if [ -n "$CAP" ]; then
+            if [ "$CAP" != "./capacitor.config.json" ]; then
+              safe_cp "$CAP" ./capacitor.config.json
+              echo "capacitor.config.json bulundu: $CAP -> ./capacitor.config.json"
+            else
+              echo "capacitor.config.json yerinde"
+            fi
+          else
             cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.tankarena.game",
@@ -51,46 +107,57 @@ jobs:
             }
           }
           JSON
-            echo "capacitor.config.json olusturuldu"
-          else
-            echo "capacitor.config.json mevcut"
+            echo "capacitor.config.json bulunamadi, olusturuldu"
           fi
 
-          mkdir -p www
-          if [ ! -f www/index.html ] && [ -f index.html ]; then
-            cp index.html www/index.html
-            echo "index.html kokten www/ icine kopyalandi"
-          fi
+          mkdir -p www www/css www/js
 
-          if [ ! -f www/index.html ]; then
+          echo "--- index.html ---"
+          IDX="$(find_one index.html)"
+          if [ -z "$IDX" ]; then
             echo "================================================"
-            echo "HATA: www/index.html bulunamadi."
-            echo "Depoya index.html dosyasini ekle (tek dosya surumu)."
+            echo "HATA: Depoda hicbir index.html bulunamadi."
+            echo "Yukaridaki dosya listesinde index.html var mi bak."
             echo "================================================"
             exit 1
           fi
+          safe_cp "$IDX" www/index.html
+          echo "index.html bulundu: $IDX -> www/index.html"
 
-          IDXSIZE=$(wc -c < www/index.html | tr -d ' ')
-          echo "www/index.html boyutu: $IDXSIZE bayt"
+          SIZE=$(wc -c < www/index.html | tr -d ' ')
+          echo "www/index.html boyutu: $SIZE bayt"
 
-          if [ "$IDXSIZE" -gt 20000 ]; then
-            echo "Tek dosya modu: tum oyun kodu index.html icinde"
+          if [ "$SIZE" -gt 20000 ]; then
+            echo "TEK DOSYA MODU: tum oyun kodu index.html icinde"
           else
+            echo "COKLU DOSYA MODU: css ve js dosyalari araniyor"
             MISSING=""
-            for f in www/css/style.css www/js/game.js www/js/net.js www/js/ui.js; do
-              if [ ! -f "$f" ]; then MISSING="$MISSING $f"; fi
+            for pair in "style.css:www/css/style.css" "game.js:www/js/game.js" "net.js:www/js/net.js" "ui.js:www/js/ui.js"; do
+              SRC_NAME="${pair%%:*}"
+              DST="${pair#*:}"
+              FOUND="$(find_one "$SRC_NAME")"
+              if [ -z "$FOUND" ]; then
+                MISSING="$MISSING $SRC_NAME"
+              else
+                safe_cp "$FOUND" "$DST"
+                echo "$SRC_NAME bulundu: $FOUND -> $DST"
+              fi
             done
             if [ -n "$MISSING" ]; then
               echo "================================================"
-              echo "HATA: Oyun dosyalari eksik:$MISSING"
-              echo "Ya bu dosyalari ekle, ya da tek dosya surumundeki"
-              echo "buyuk index.html dosyasini kullan."
+              echo "HATA: Su dosyalar depoda yok:$MISSING"
+              echo "Tek dosya surumundeki buyuk index.html kullanirsan"
+              echo "bunlara gerek kalmaz."
               echo "================================================"
               exit 1
             fi
-            echo "Coklu dosya modu: css ve js dosyalari tamam"
           fi
-          echo "Tum proje dosyalari hazir"
+
+          echo "=== YERLESIM SONUCU ==="
+          ls -la www www/css www/js
+          echo "package.json: $(wc -c < package.json) bayt"
+          echo "capacitor.config.json: $(wc -c < capacitor.config.json) bayt"
+          echo "TUM DOSYALAR HAZIR"
 
       - name: Node.js kur
         uses: actions/setup-node@v4
