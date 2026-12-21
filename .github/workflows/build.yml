@@ -11,6 +11,64 @@ jobs:
       - name: Depoyu al
         uses: actions/checkout@v4
 
+      - name: Proje dosyalarini hazirla
+        run: |
+          set -e
+
+          if [ ! -f package.json ]; then
+            cat > package.json <<'JSON'
+          {
+            "name": "tank-arena",
+            "version": "1.0.0",
+            "private": true,
+            "description": "Tank Arena - 2 kisilik online 2D tank oyunu",
+            "dependencies": {
+              "@capacitor/android": "6.2.0",
+              "@capacitor/core": "6.2.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "6.2.0"
+            }
+          }
+          JSON
+            echo "package.json olusturuldu"
+          else
+            echo "package.json mevcut"
+          fi
+
+          if [ ! -f capacitor.config.json ]; then
+            cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.tankarena.game",
+            "appName": "Tank Arena",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            },
+            "android": {
+              "allowMixedContent": true,
+              "backgroundColor": "#0a0f0c"
+            }
+          }
+          JSON
+            echo "capacitor.config.json olusturuldu"
+          else
+            echo "capacitor.config.json mevcut"
+          fi
+
+          MISSING=""
+          for f in www/index.html www/css/style.css www/js/game.js www/js/net.js www/js/ui.js; do
+            if [ ! -f "$f" ]; then MISSING="$MISSING $f"; fi
+          done
+          if [ -n "$MISSING" ]; then
+            echo "================================================"
+            echo "HATA: Oyun dosyalari eksik:$MISSING"
+            echo "Bu dosyalari depoya eklemen gerekiyor."
+            echo "================================================"
+            exit 1
+          fi
+          echo "Tum proje dosyalari hazir"
+
       - name: Node.js kur
         uses: actions/setup-node@v4
         with:
