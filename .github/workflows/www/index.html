@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f0c">
+<title>Tank Arena</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="toast" class="toast"></div>
+
+<div id="hud" class="hidden">
+  <div class="topbar">
+    <div class="pstat" id="pStat0"><span class="pname">SEN</span><div class="hpbar"><i id="hp0"></i></div></div>
+    <div class="score"><b id="score0">0</b><span>:</span><b id="score1">0</b></div>
+    <div class="pstat right" id="pStat1"><span class="pname" id="enemyName">DUSMAN</span><div class="hpbar"><i id="hp1"></i></div></div>
+  </div>
+  <div class="netinfo" id="netinfo">BAGLANIYOR...</div>
+  <button id="btnExit" class="exit">CIKIS</button>
+</div>
+
+<div id="menu" class="screen">
+  <div class="brand">
+    <h1>TANK<span>ARENA</span></h1>
+    <p class="tag">2 KISILIK ONLINE TANK SAVASI</p>
+  </div>
+  <div class="menuBtns">
+    <button class="btn main" id="btnPlay">OYNA</button>
+    <button class="btn" id="btnCreate">ODA OLUSTUR</button>
+    <button class="btn" id="btnJoin">ODAYA GIR</button>
+  </div>
+  <p class="foot">v1.0 &middot; Gercek internet uzerinden multiplayer</p>
+</div>
+
+<div id="screenCreate" class="screen hidden">
+  <div class="panel">
+    <h2>ODA OLUSTUR</h2>
+    <p class="hint">Bir oda adi yaz. Arkadasin bu adi yazarak sana katilacak.</p>
+    <input id="inputCreate" class="field" type="text" maxlength="16" placeholder="ornek: asso123" autocomplete="off" spellcheck="false">
+    <button class="btn main" id="btnCreateGo">ODAYI AC</button>
+    <button class="btn ghost" data-back="1">GERI</button>
+    <div class="msg" id="msgCreate"></div>
+  </div>
+</div>
+
+<div id="screenJoin" class="screen hidden">
+  <div class="panel">
+    <h2>ODAYA GIR</h2>
+    <p class="hint">Arkadasinin actigi oda adini yaz ve katil.</p>
+    <input id="inputJoin" class="field" type="text" maxlength="16" placeholder="ornek: asso123" autocomplete="off" spellcheck="false">
+    <button class="btn main" id="btnJoinGo">KATIL</button>
+    <button class="btn ghost" data-back="1">GERI</button>
+    <div class="msg" id="msgJoin"></div>
+  </div>
+</div>
+
+<div id="screenWait" class="screen hidden">
+  <div class="panel">
+    <h2>ODA HAZIR</h2>
+    <p class="hint">Oda adin:</p>
+    <div class="code" id="roomCode">---</div>
+    <p class="hint">Arkadasin <b>ODAYA GIR</b> deyip bu adi yazsin.</p>
+    <div class="dots"><i></i><i></i><i></i></div>
+    <p class="hint" id="waitMsg">Arkadasin bekleniyor...</p>
+    <button class="btn ghost" id="btnWaitBack">IPTAL</button>
+    <div class="msg" id="msgWait"></div>
+  </div>
+</div>
+
+<script src="js/peerjs.min.js"></script>
+<script src="js/game.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
