@@ -1,0 +1,12 @@
+{
+  "appId": "com.tankarena.game",
+  "appName": "Tank Arena",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0a0f0c"
+  }
+}
